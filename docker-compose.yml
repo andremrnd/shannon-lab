@@ -39,7 +39,7 @@ services:
         ipv4_address: 172.28.0.11
     ports:
       - "8080:8080"
-      - "9090:9090"
+      - "9191:9090"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/WebGoat"]
       interval: 15s
