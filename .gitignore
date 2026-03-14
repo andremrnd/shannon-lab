@@ -1,0 +1,4 @@
+.env
+deliverables/
+repos/
+*.log

@@ -1,0 +1,140 @@
+version: "3.9"
+
+networks:
+  lab-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  shannon-workspace:
+  temporal-db:
+
+services:
+
+  juiceshop:
+    image: bkimminich/juice-shop:latest
+    container_name: lab-juiceshop
+    restart: unless-stopped
+    networks:
+      lab-net:
+        ipv4_address: 172.28.0.10
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=unsafe
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  webgoat:
+    image: webgoat/webgoat:latest
+    container_name: lab-webgoat
+    restart: unless-stopped
+    networks:
+      lab-net:
+        ipv4_address: 172.28.0.11
+    ports:
+      - "8080:8080"
+      - "9090:9090"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/WebGoat"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+
+  dvwa:
+    image: ghcr.io/digininja/dvwa:latest
+    container_name: lab-dvwa
+    restart: unless-stopped
+    networks:
+      lab-net:
+        ipv4_address: 172.28.0.12
+    ports:
+      - "8081:80"
+    environment:
+      - DB_SERVER=dvwa-db
+    depends_on:
+      - dvwa-db
+
+  dvwa-db:
+    image: mariadb:10.11
+    container_name: lab-dvwa-db
+    restart: unless-stopped
+    networks:
+      lab-net:
+        ipv4_address: 172.28.0.13
+    environment:
+      - MYSQL_ROOT_PASSWORD=dvwa
+      - MYSQL_DATABASE=dvwa
+      - MYSQL_USER=dvwa
+      - MYSQL_PASSWORD=p@ssw0rd
+
+  shannon:
+    image: ghcr.io/keygraphhq/shannon:latest
+    container_name: lab-shannon
+    restart: "no"
+    networks:
+      - lab-net
+    volumes:
+      - ./repos:/app/repos
+      - ./configs:/app/configs
+      - ./prompts:/app/prompts
+      - shannon-workspace:/app/workspaces
+      - ./deliverables:/app/deliverables
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - CLAUDE_CODE_MAX_OUTPUT_TOKENS=32000
+      - TEMPORAL_ADDRESS=temporal:7233
+    depends_on:
+      - temporal
+      - juiceshop
+    profiles:
+      - shannon
+
+  temporal:
+    image: temporalio/auto-setup:1.24
+    container_name: lab-temporal
+    restart: unless-stopped
+    networks:
+      - lab-net
+    ports:
+      - "7233:7233"
+    environment:
+      - DB=sqlite
+      - TEMPORAL_BROADCAST_ADDRESS=temporal
+
+  temporal-ui:
+    image: temporalio/ui:latest
+    container_name: lab-temporal-ui
+    restart: unless-stopped
+    networks:
+      - lab-net
+    ports:
+      - "8233:8080"
+    environment:
+      - TEMPORAL_ADDRESS=temporal:7233
+
+  kali:
+    image: kalilinux/kali-rolling:latest
+    container_name: lab-kali
+    restart: unless-stopped
+    networks:
+      lab-net:
+        ipv4_address: 172.28.0.20
+    stdin_open: true
+    tty: true
+    volumes:
+      - ./scripts:/opt/scripts
+      - ./deliverables:/opt/deliverables
+    command: >
+      bash -c "
+        apt-get update -qq &&
+        apt-get install -y -qq nmap nikto sqlmap ffuf gobuster hydra whatweb curl wget jq python3-pip &&
+        pip3 install -q jwt_tool arjun &&
+        echo '[+] Kali toolbox pronto' &&
+        tail -f /dev/null
+      "

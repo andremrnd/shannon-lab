@@ -1,0 +1,54 @@
+target:
+  url: "http://juiceshop:3000"
+  name: "OWASP Juice Shop"
+  description: "Node.js + Angular vulnerável by design"
+
+auth:
+  enabled: true
+  type: form
+  login_url: "http://juiceshop:3000/#/login"
+  username: "admin@juice-sh.op"
+  password: "admin123"
+  success_indicator: "Your basket"
+
+scope:
+  include:
+    - "http://juiceshop:3000"
+    - "http://juiceshop:3000/api"
+    - "http://juiceshop:3000/rest"
+  exclude:
+    - "http://juiceshop:3000/socket.io"
+  max_depth: 5
+
+phases:
+  pre_recon: true
+  recon: true
+  vulnerability_analysis: true
+  exploitation: true
+  reporting: true
+
+vulnerability_categories:
+  injection: true
+  xss: true
+  auth: true
+  authz: true
+  ssrf: true
+  xxe: false
+  crypto: true
+
+performance:
+  parallel_agents: 5
+  request_timeout: 30
+  max_requests_per_minute: 120
+  browser_headless: true
+
+workspace:
+  name: "juiceshop-lab"
+  resume_on_restart: true
+
+reporting:
+  format: markdown
+  include_poc: true
+  include_screenshots: true
+  severity_threshold: low
+  output_dir: "/app/deliverables/juiceshop"

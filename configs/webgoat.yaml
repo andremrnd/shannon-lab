@@ -1,0 +1,63 @@
+target:
+  url: "http://webgoat:8080/WebGoat"
+  name: "WebGoat"
+  description: "Java Spring Boot vulnerável — contexto similar ao Millenium"
+
+auth:
+  enabled: true
+  type: form
+  login_url: "http://webgoat:8080/WebGoat/login"
+  username: "guest"
+  password: "guest"
+  success_indicator: "dashboard"
+
+scope:
+  include:
+    - "http://webgoat:8080/WebGoat"
+    - "http://webgoat:8080/WebGoat/service"
+  exclude:
+    - "http://webgoat:8080/WebGoat/logout"
+  max_depth: 6
+
+phases:
+  pre_recon: true
+  recon: true
+  vulnerability_analysis: true
+  exploitation: true
+  reporting: true
+
+vulnerability_categories:
+  injection: true
+  xss: true
+  auth: true
+  authz: true
+  ssrf: true
+  xxe: true
+  crypto: true
+  deserialization: true
+
+performance:
+  parallel_agents: 3
+  request_timeout: 45
+  max_requests_per_minute: 60
+  browser_headless: true
+
+workspace:
+  name: "webgoat-java-lab"
+  resume_on_restart: true
+
+reporting:
+  format: markdown
+  include_poc: true
+  include_screenshots: true
+  severity_threshold: medium
+  output_dir: "/app/deliverables/webgoat"
+
+notes: |
+  WebGoat — foco em Java/Spring Boot.
+  Pontos de interesse:
+  - PreparedStatement correto vs vulnerável
+  - JWT none-algorithm attack
+  - XXE com SSRF via entidade externa
+  - IDOR nas lições de Access Control
+  - Spring Actuator exposto (/actuator/env)
